@@ -15,14 +15,14 @@ for (let file of fs.readdirSync(caseDir)) {
   let name = /^[^\.]*/.exec(file)[0]
   describe(name, () => {
     for (let {name, run} of fileTests(fs.readFileSync(path.join(caseDir, file), "utf8"), file)) {
-      let xfail = / \[xfail at (\d+)\]$/.exec(name)
+      const xfail = / \[xfail(?: at (\d+))?\]$/.exec(name)
       it(name, () => {
-        let check = () => run(hclLanguage.parser)
+        const check = () => run(hclLanguage.parser)
         if (!xfail) return check()
-        assert.throws(check, {
-          name: "SyntaxError",
-          message: `No parse at ${xfail[1]}`,
-        }, "Expected the known parse error; remove the xfail marker when fixed")
+        const failure = xfail[1] === undefined
+          ? {name: "Error", message: /^Expected .+, got /}
+          : {name: "SyntaxError", message: `No parse at ${xfail[1]}`}
+        assert.throws(check, failure, "Expected the known failure; remove the xfail marker when fixed")
       })
     }
   })

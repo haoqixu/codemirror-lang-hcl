@@ -256,6 +256,36 @@ ConfigFile(Body(
   ))
 ))
 
+# Spaces inside a full splat marker [xfail at 8]
+
+a = xs[ * ].id
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(
+  VariableExpr(Identifier),Splat(FullSplat(SplatOp,GetAttr(DerefOp,Identifier)))
+))))
+
+# Block comment inside an attribute splat marker [xfail at 14]
+
+a = xs. /*c*/ *.id
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(
+  VariableExpr(Identifier),Splat(AttrSplat(SplatOp(Comment(BlockComment)),GetAttr(DerefOp,Identifier)))
+))))
+
+# An attribute-only splat cannot contain another attribute-only splat [xfail]
+
+a = xs.*.id.*.b
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(
+  VariableExpr(Identifier),Splat(AttrSplat(SplatOp,GetAttr(DerefOp,Identifier))),⚠(...)
+))))
+
 # Parentheses end a full splat traversal
 
 a = (xs[*].id)[0]

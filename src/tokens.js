@@ -26,17 +26,21 @@ function identifierChar(input) {
   return String.fromCharCode(first);
 }
 
+function readIdentifier(input) {
+  let char = identifierChar(input);
+  if (!/[_\p{ID_Start}]/u.test(char)) return false;
+  do {
+    input.advance(char.length);
+    char = identifierChar(input);
+  } while (/[\p{ID_Continue}-]/u.test(char));
+  return true;
+}
+
 export const scanIdentifier = new ExternalTokenizer(
   (input, stack) => {
-    let char = identifierChar(input);
-    if (!/[_\p{ID_Start}]/u.test(char)) return;
-
     const start = input.pos;
-    const startsWithF = char === "f";
-    do {
-      input.advance(char.length);
-      char = identifierChar(input);
-    } while (/[\p{ID_Continue}-]/u.test(char));
+    const startsWithF = input.next === 102; // f
+    if (!readIdentifier(input)) return;
 
     // Only the entire identifier "for" is a keyword at a collection opener
     // or the start of a template directive.
@@ -330,14 +334,8 @@ export const scanHeredocIdentifier = new ExternalTokenizer(
     if (
       stack.canShift(HeredocIdentifier) &&
       !(stack.context && stack.context.type === ContextType.HEREDOC_TEMPLATE) &&
-      input.next !== -1
+      readIdentifier(input)
     ) {
-      let next = String.fromCharCode(input.next);
-      while (/[0-9a-zA-Z]/.test(next) || next === "_" || next === "-") {
-        input.advance();
-        next = String.fromCharCode(input.next);
-      }
-
       return input.acceptToken(HeredocIdentifier);
     }
 

@@ -52,6 +52,22 @@ ConfigFile(
                 )
             )))
 
+# Heredoc with a Unicode delimiter followed by an attribute
+
+a = <<结束
+内容
+结束
+b = 1
+
+==>
+
+ConfigFile(Body(
+  Attribute(Identifier,AssignOp,Expression(TemplateExpr(HeredocTemplate(
+    HeredocStart,HeredocIdentifier,TemplateLiteral,HeredocIdentifier
+  )))),
+  Attribute(Identifier,AssignOp,Expression(LiteralValue(NumericLit)))
+))
+
 # String Literval
 
 a = "aaaaaa"

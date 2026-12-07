@@ -43,12 +43,11 @@ export const scanIdentifier = new ExternalTokenizer(
     if (!readIdentifier(input)) return;
 
     // Only the entire identifier "for" is a keyword at a collection opener
-    // or the start of a template directive.
+    // or the start of a template directive. read() skips gaps between ranges.
     const isFor =
       startsWithF &&
-      input.pos - start === 3 &&
-      input.read(start, input.pos) === "for" &&
-      stack.canShift(ForKeyword);
+      stack.canShift(ForKeyword) &&
+      input.read(start, input.pos) === "for";
     input.acceptToken(isFor ? ForKeyword : Identifier);
   },
   { contextual: true }

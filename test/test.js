@@ -27,6 +27,29 @@ for (let file of fs.readdirSync(caseDir)) {
   })
 }
 
+describe("disjoint parse ranges", () => {
+  for (const [code, expected] of [
+    ["x = [for<gap> k in xs : k]", "ForTupleExpr"],
+    ["x = [fo<gap>r k in xs : k]", "ForTupleExpr"],
+    ['x = [for<gap>mat("x")]', "FunctionCall"],
+  ]) {
+    it(`parses ${code} as ${expected}`, () => {
+      const gap = code.indexOf("<gap>")
+      const tree = hclLanguage.parser.configure({strict: true}).parse(code, [], [
+        {from: 0, to: gap},
+        {from: gap + "<gap>".length, to: code.length},
+      ])
+      const nodes = []
+      tree.iterate({
+        enter(node) {
+          if (node.name === "ForTupleExpr" || node.name === "FunctionCall") nodes.push(node.name)
+        },
+      })
+      assert.deepEqual(nodes, [expected])
+    })
+  }
+})
+
 describe("object member boundaries", () => {
   const longKey = `(${Array(50).fill("x").join(" + ")})`
   for (const [name, members] of [

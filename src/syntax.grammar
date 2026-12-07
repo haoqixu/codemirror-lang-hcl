@@ -64,6 +64,7 @@ LiteralValue { NumericLit | BoolLit | NullLit | StringLit }
 @external tokens scanTemplateDirectiveEnd from "./tokens.js" { TemplateDirectiveEnd }
 @external tokens scanHeredocIdentifier from "./tokens.js" { HeredocIdentifier }
 @external tokens scanTemplateLiteralChunk from "./tokens.js" { templateLiteralChunk }
+@external tokens scanForKeyword from "./tokens.js" { ForKeyword[@name=for] }
 
 @context trackTemplate from "./tokens.js"
 
@@ -107,7 +108,7 @@ TemplateFor { TemplateForStart template? TemplateForEnd }
 TemplateForStart {
       TemplateDirectiveStart
       StripMarker?
-      kw<"for">
+      ForKeyword
       Identifier
       ("," Identifier)?
       kw<"in">
@@ -199,7 +200,7 @@ ForObjectExpr {
     "}"
 }
 ForIntro {
-    kw<"for">
+    ForKeyword
     Identifier
     ("," Identifier)?
     kw<"in">
@@ -222,7 +223,7 @@ Comment { LineComment | BlockComment }
 BoolLit[@dynamicPrecedence=1] { @extend[@name=true]<Identifier, "true"> | @extend[@name=false]<Identifier, "false"> }
 NullLit[@dynamicPrecedence=1] { @extend[@name=null]<Identifier, "null"> }
 
-kw<word> { @specialize[@name={word}]<Identifier, word>}
+kw<word> { @extend[@name={word}]<Identifier, word>}
 
 @tokens {
     space { @whitespace+ }

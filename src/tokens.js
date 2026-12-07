@@ -8,7 +8,26 @@ import {
   TemplateDirectiveStart,
   TemplateDirectiveEnd,
   HeredocIdentifier,
+  ForKeyword,
 } from "./syntax.grammar.terms";
+
+// A bare "for" at the start of a collection takes priority over an
+// identifier. Elsewhere it can be a name, except in a template directive.
+export const scanForKeyword = new ExternalTokenizer(
+  (input, stack) => {
+    if (
+      input.next === 102 && // f
+      input.peek(1) === 111 && // o
+      input.peek(2) === 114 && // r
+      !/[a-zA-Z_0-9-]/.test(String.fromCharCode(input.peek(3))) &&
+      stack.canShift(ForKeyword)
+    ) {
+      input.advance(3);
+      input.acceptToken(ForKeyword);
+    }
+  },
+  { contextual: true }
+);
 
 const ContextType = {
   QUOTED_TEMPLATE: 1,

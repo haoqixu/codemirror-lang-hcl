@@ -1,3 +1,39 @@
+# Contextual keywords as both names and keywords in a for expression
+
+value = [for for in in : if if else]
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(ForExpr(ForTupleExpr(
+  ForIntro(for,Identifier,in,Expression(VariableExpr(Identifier)),Colon),
+  Expression(VariableExpr(Identifier)),
+  ForCond(if,Expression(VariableExpr(Identifier)))
+))))))
+
+# A leading bare for starts a for expression, not a tuple item
+
+value = [for, 1]
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(ForExpr(ForTupleExpr(
+  ForIntro(for,⚠(Comma)),Expression(LiteralValue(NumericLit))
+))))))
+
+# Parenthesized for and identifiers starting with for are ordinary tuple items
+
+value = [format("x"), (for), for]
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(CollectionValue(Tuple(
+  Expression(FunctionCall(FunctionName(Identifier),FunctionArguments(
+    Expression(LiteralValue(StringLit(QuotedTemplateStart,TemplateLiteral,QuotedTemplateEnd)))
+  ))),Comma,
+  Expression(Expression(VariableExpr(Identifier))),Comma,
+  Expression(VariableExpr(Identifier))
+))))))
+
 # for expr
 
 for1 = { for i, v in ["a", "a", "b"] : v => i... }

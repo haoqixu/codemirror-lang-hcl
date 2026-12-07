@@ -25,7 +25,7 @@ ConfigFile(Body(
         Attribute(Identifier, AssignOp, Expression(VariableExpr(Identifier))),
         Attribute(Identifier, AssignOp, Expression(VariableExpr(Identifier)))))
 
-# Contextual keyword as a traversal attribute (#4) [xfail at 8]
+# Contextual keyword as a traversal attribute (#4)
 
 a = var.in
 
@@ -33,13 +33,27 @@ a = var.in
 
 ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier)))))
 
-# Contextual keyword as an attribute name (#4) [xfail at 0]
+# Contextual keyword as an attribute name (#4)
 
 for = 1
 
 ==>
 
 ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(LiteralValue(NumericLit)))))
+
+# Contextual keywords as names in expressions and attributes
+
+value = for
+if = else
+endfor = endif
+
+==>
+
+ConfigFile(Body(
+  Attribute(Identifier,AssignOp,Expression(VariableExpr(Identifier))),
+  Attribute(Identifier,AssignOp,Expression(VariableExpr(Identifier))),
+  Attribute(Identifier,AssignOp,Expression(VariableExpr(Identifier)))
+))
 
 # Non-ASCII identifier (#4) [xfail at 0]
 

@@ -19,6 +19,8 @@ ObjectElem { ObjectKey ("=" | ":") Expression }
 ObjectKey { Expression }
 
 @precedence {
+    attrSplatStep @right
+    fullSplatStep @right
     postfix @left
     unaryOperation @left
     binary_mult @left
@@ -27,10 +29,6 @@ ObjectKey { Expression }
     binary_comp @left
     binary_and @left
     binary_or @left
-
-    // ?
-    attrSplat @right
-    fullSplat @right
 
     conditional @left
     functionArguments @right
@@ -215,8 +213,15 @@ NewIndex { "[" Expression "]" }
 GetAttr { "." Identifier}
 
 Splat { AttrSplat | FullSplat }
-AttrSplat { !attrSplat ".*" (GetAttr | Index)*}
-FullSplat { !fullSplat "[*]" (GetAttr | Index)*}
+// A bracket index ends an attribute splat, but dotted legacy indexes do not.
+AttrSplat { ".*" (!attrSplatStep (GetAttr | LegacySplatIndex))* }
+LegacySplatIndex[@name=Index] { LegacyIndex }
+// Full splats take the rest of the traversal, including any nested splats.
+FullSplat {
+    "[*]"
+    (!fullSplatStep (GetAttr | Index | AttrSplat))*
+    (!fullSplatStep FullSplat)?
+}
 
 Comment { LineComment | BlockComment }
 
@@ -238,6 +243,8 @@ kw<word> { @extend[@name={word}]<Identifier, word>}
     ":"[@name=Colon]
     ","[@name=Comma]
     "."[@name=DerefOp]
+    ".*"[@name=SplatOp]
+    "[*]"[@name=SplatOp]
 
     NumericLit {
         @digit+ ("." @digit+ ($[eE]$[+-]? @digit+)?)? |

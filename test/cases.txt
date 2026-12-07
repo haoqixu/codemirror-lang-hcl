@@ -207,6 +207,66 @@ ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(Operation(
   UnaryOperation(ArithOp,VariableExpr(Identifier),GetAttr(DerefOp,Identifier),Index(NewIndex(Expression(LiteralValue(NumericLit)))))
 )))))
 
+# Full splat owns following attribute and index steps
+
+a = xs[*].id[0]
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(
+  VariableExpr(Identifier),
+  Splat(FullSplat(
+    SplatOp,
+    GetAttr(DerefOp,Identifier),
+    Index(NewIndex(Expression(LiteralValue(NumericLit))))
+  ))
+))))
+
+# Nested full splats stay in the outer splat traversal
+
+a = xs[*][0].items[*][1].id
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(
+  VariableExpr(Identifier),
+  Splat(FullSplat(
+    SplatOp,
+    Index(NewIndex(Expression(LiteralValue(NumericLit)))),
+    GetAttr(DerefOp,Identifier),
+    FullSplat(SplatOp,Index(NewIndex(Expression(LiteralValue(NumericLit)))),GetAttr(DerefOp,Identifier))
+  ))
+))))
+
+# Attribute splat stops before a bracket index
+
+a = xs.*.id[0]
+b = xs.*.id.0[1]
+
+==>
+
+ConfigFile(Body(
+  Attribute(Identifier,AssignOp,Expression(
+    VariableExpr(Identifier),Splat(AttrSplat(SplatOp,GetAttr(DerefOp,Identifier))),
+    Index(NewIndex(Expression(LiteralValue(NumericLit))))
+  )),
+  Attribute(Identifier,AssignOp,Expression(
+    VariableExpr(Identifier),Splat(AttrSplat(SplatOp,GetAttr(DerefOp,Identifier),Index(LegacyIndex))),
+    Index(NewIndex(Expression(LiteralValue(NumericLit))))
+  ))
+))
+
+# Parentheses end a full splat traversal
+
+a = (xs[*].id)[0]
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(
+  Expression(VariableExpr(Identifier),Splat(FullSplat(SplatOp,GetAttr(DerefOp,Identifier)))),
+  Index(NewIndex(Expression(LiteralValue(NumericLit))))
+))))
+
 # ternary operator
 
 a = (1 > 2) ? "a" : "b"

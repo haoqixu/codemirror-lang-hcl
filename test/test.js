@@ -172,6 +172,26 @@ describe("highlight", () => {
     assert.equal(styles.get("var"), "variable")
   })
 
+  it("highlights splat markers without styling the surrounding whitespace", () => {
+    for (const marker of ["[*]", ".*"]) {
+      const code = `a = xs${marker} /* comment */ .id [0]`
+      const start = code.indexOf(marker)
+      const spans = []
+      highlightTree(hclLanguage.parser.parse(code), classHighlighter, (from, to, classes) => {
+        if (from >= start) spans.push([code.slice(from, to), classes])
+      })
+      assert.deepEqual(spans, [
+        [marker, "tok-operator"],
+        ["/* comment */", "tok-comment"],
+        [".", "tok-operator"],
+        ["id", "tok-propertyName"],
+        ["[", "tok-punctuation"],
+        ["0", "tok-number"],
+        ["]", "tok-punctuation"],
+      ])
+    }
+  })
+
   it("highlights static object keys as property definitions", () => {
     let code = `value = {
   name = 1

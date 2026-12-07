@@ -50,7 +50,7 @@ export const hclHighlight = styleTags({
   "TemplateDirectiveStart TemplateDirectiveEnd": t.special(t.brace),
   StripMarker: t.special(t.brace),
 
-  "AttrSplat FullSplat LegacyIndex": t.derefOperator,
+  "SplatOp LegacyIndex": t.derefOperator,
   "Arrow Ellipsis": t.punctuation,
   "ObjectElem/Colon ForIntro/Colon Comma NamespaceSeparator": t.separator,
 });

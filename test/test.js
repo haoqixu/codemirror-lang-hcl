@@ -51,6 +51,11 @@ describe("disjoint parse ranges", () => {
 })
 
 describe("object member boundaries", () => {
+  it("rejects object members separated only by spaces", () => {
+    const parser = hclLanguage.parser.configure({strict: true})
+    assert.throws(() => parser.parse("x = { a = 1 b = 2 }"), SyntaxError)
+  })
+
   const longKey = `(${Array(50).fill("x").join(" + ")})`
   for (const [name, members] of [
     ["a call followed by an indexed key", ['title = upper("foo")', '["next"][0] = 42']],

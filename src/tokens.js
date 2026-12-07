@@ -14,6 +14,11 @@ import {
   objectNewline,
   ignoredNewline,
   ObjectOpen,
+  TupleOpen,
+  space,
+  Comment,
+  LineComment,
+  BlockComment,
   CloseBrace,
   OpenParen,
   CloseParen,
@@ -85,6 +90,8 @@ const ContextType = {
   OBJECT: 5,
   FOR_OBJECT: 6,
   EXPRESSION_GROUP: 7,
+  TUPLE: 8,
+  FOR_TUPLE: 9,
 };
 
 const hashStr = function (str) {
@@ -101,34 +108,57 @@ const hashStr = function (str) {
 };
 
 class Context {
-  constructor(parent, type, heredoc_identifier) {
+  constructor(parent, type, heredoc_identifier = "", atCollectionStart = false) {
     this.parent = parent;
     this.type = type;
     this.heredoc_identifier = heredoc_identifier;
+    this.atCollectionStart = atCollectionStart;
+    // Reuse must not move a node into or out of the initial `for` position.
     this.hash =
       (parent ? (parent.hash + parent.hash) << 8 : 0) +
       (type << 4) +
+      (atCollectionStart ? 1 : 0) +
       (this.heredoc_identifier === "" ? 0 : hashStr(this.heredoc_identifier));
   }
 }
 
 const topCtx = new Context(null, 0, "");
 
-// Object comprehensions ignore newlines, unlike object constructors.
-function enterObjectComprehension(context) {
-  return context.type === ContextType.OBJECT
-    ? new Context(context.parent, ContextType.FOR_OBJECT, "")
-    : context;
+// Track comprehensions separately so nodes from their bodies cannot be
+// reused as ordinary collection items. For-object bodies also ignore newlines.
+function enterComprehension(context) {
+  const type =
+    context.type === ContextType.OBJECT ? ContextType.FOR_OBJECT : ContextType.FOR_TUPLE;
+  return new Context(context.parent, type);
+}
+
+function isTupleContext(context) {
+  return context.type === ContextType.TUPLE || context.type === ContextType.FOR_TUPLE;
+}
+
+function isTrivia(term) {
+  return (
+    term === space || term === objectNewline || term === ignoredNewline ||
+    term === Comment || term === LineComment || term === BlockComment
+  );
 }
 
 export const trackContext = new ContextTracker({
   start: topCtx,
   shift(context, term, stack, input) {
-    if (term === ObjectOpen) {
-      return new Context(context, ContextType.OBJECT, "");
+    if (context.atCollectionStart && !isTrivia(term)) {
+      if (term === ForKeyword) return enterComprehension(context);
+      // The first non-trivia token has chosen the ordinary collection path.
+      context = new Context(context.parent, context.type);
     }
-    if (term === ForKeyword) {
-      return enterObjectComprehension(context);
+    if (term === ObjectOpen) {
+      return new Context(context, ContextType.OBJECT, "", true);
+    }
+    if (term === TupleOpen) {
+      return new Context(context, ContextType.TUPLE, "", true);
+    }
+    if (term === CloseBracket && isTupleContext(context)) {
+      return context.parent;
     }
     if (
       term === CloseBrace &&
@@ -137,11 +167,13 @@ export const trackContext = new ContextTracker({
       return context.parent;
     }
 
-    // Parentheses and brackets suspend the enclosing object's newline rules.
+    // Track nested groups so their closing delimiters leave the enclosing
+    // collection intact. These groups also suspend object newline rules.
     if (
       (term === OpenParen || term === OpenBracket) &&
       (context.type === ContextType.OBJECT ||
-        context.type === ContextType.EXPRESSION_GROUP)
+        context.type === ContextType.EXPRESSION_GROUP ||
+        isTupleContext(context))
     ) {
       return new Context(context, ContextType.EXPRESSION_GROUP, "");
     }
@@ -188,9 +220,14 @@ export const trackContext = new ContextTracker({
 
     return context;
   },
-  reuse(context, node) {
-    // Reusing ForIntro bypasses the shift of its ForKeyword token.
-    return node.type.id === ForIntro ? enterObjectComprehension(context) : context;
+  reuse(context, node, stack) {
+    if (!context.atCollectionStart) return context;
+    // Reusing a node bypasses its token shifts, including ForKeyword.
+    if (node.type.id === ForIntro) return enterComprehension(context);
+    if (!isTrivia(node.type.id) && !stack.canShift(ForKeyword)) {
+      return new Context(context.parent, context.type);
+    }
+    return context;
   },
   hash(context) {
     return context.hash;

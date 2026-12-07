@@ -158,7 +158,7 @@ StringLit { QuotedTemplateStart TemplateLiteral? !stringLit QuotedTemplateEnd }
 
 CollectionValue { Tuple | Object }
 
-Tuple { "[" _tuple_elems? "]" }
+Tuple { TupleOpen _tuple_elems? "]" }
 _tuple_elems { Expression ("," Expression)* ","? }
 
 VariableExpr { Identifier }
@@ -188,7 +188,7 @@ BinaryOperation {
 }
 
 ForExpr { ForTupleExpr | ForObjectExpr }
-ForTupleExpr { "[" ForIntro Expression ForCond? "]" }
+ForTupleExpr { TupleOpen ForIntro Expression ForCond? "]" }
 ForObjectExpr {
     objectStart
     ForIntro
@@ -226,12 +226,13 @@ NullLit[@dynamicPrecedence=1] { @extend[@name=null]<Identifier, "null"> }
 kw<word> { @extend[@name={word}]<Identifier, word>}
 
 @tokens {
-    space { $[ \t]+ }
+    space[@export] { $[ \t]+ }
 
     "("[@export=OpenParen] ")"[@export=CloseParen]
     "["[@export=OpenBracket] "]"[@export=CloseBracket]
     "{"[closedBy="}"] "}"[@export=CloseBrace,openedBy="{"]
     ObjectOpen[@name="{",closedBy="}"] { "{" }
+    TupleOpen[@name="[",closedBy="]"] { "[" }
     "="[@name=AssignOp]
     "=>"[@name=Arrow]
     ":"[@name=Colon]

@@ -58,6 +58,36 @@ describe("incremental parsing", () => {
     })
     assert.equal(incremental.toString(), full.toString())
   })
+
+  // The long call and intervening comment make the unchanged suffix reusable.
+  const args = Array(2300).fill(0).join(", ")
+  for (const [collection, open, first, tail] of [
+    ["tuple", "[", "1,", "]"],
+    ["object", "{", "k = 1,", " = 2}"],
+  ]) {
+    const prefix = `x = ${open}`
+    const suffix = `\n  # before the second item\n  for(${args})${tail}`
+    for (const removeFirst of [true, false]) {
+      const action = removeFirst ? "deleting" : "inserting"
+      it(`reclassifies for after ${action} the first ${collection} item`, () => {
+        const before = removeFirst ? first : ""
+        const after = removeFirst ? "" : first
+        const original = prefix + before + suffix
+        const edited = prefix + after + suffix
+        const offset = prefix.length
+        const {parser} = hclLanguage
+        const fragments = TreeFragment.applyChanges(TreeFragment.addTree(parser.parse(original)), [
+          {fromA: offset, toA: offset + before.length, fromB: offset, toB: offset + after.length},
+        ])
+        const incremental = parser.parse(edited, fragments).toString()
+        const full = parser.parse(edited).toString()
+
+        assert.equal(full.includes("⚠"), removeFirst, "unexpected validity in full parse")
+        assert.equal(incremental.includes("⚠"), removeFirst, "unexpected validity in incremental parse")
+        assert.ok(incremental === full, "incremental tree differs from full tree")
+      })
+    }
+  }
 })
 
 describe("disjoint parse ranges", () => {

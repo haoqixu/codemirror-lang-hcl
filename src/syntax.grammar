@@ -18,6 +18,7 @@ ObjectElem { ObjectKey ("=" | ":") Expression }
 ObjectKey { Expression }
 
 @precedence {
+    postfix @left
     unaryOperation @left
     binary_mult @left
     binary_add @left
@@ -48,9 +49,7 @@ _expr_term {
     FunctionCall |
     ForExpr |
     Operation |
-    _expr_term Index |
-    _expr_term GetAttr |
-    _expr_term Splat |
+    _expr_term !postfix (Index | GetAttr | Splat) |
     "(" Expression ")"
 }
 

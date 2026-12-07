@@ -197,6 +197,16 @@ ConfigFile(Body(
                                            ArithOp
                                            LiteralValue(NumericLit))))))))))))
 
+# Traversal binds before a unary operator
+
+a = -x.y[0]
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(Operation(
+  UnaryOperation(ArithOp,VariableExpr(Identifier),GetAttr(DerefOp,Identifier),Index(NewIndex(Expression(LiteralValue(NumericLit)))))
+)))))
+
 # ternary operator
 
 a = (1 > 2) ? "a" : "b"

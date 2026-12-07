@@ -94,6 +94,41 @@ ConfigFile(
   )
 )
 
+# Index binds before addition in an object value
+
+x = { a = x + y[0] }
+
+==>
+
+ConfigFile(
+  Body(
+    Attribute(
+      Identifier,
+      AssignOp,
+      Expression(
+        CollectionValue(
+          Object(
+            ObjectElem(
+              ObjectKey(Expression(VariableExpr(Identifier))),
+              AssignOp,
+              Expression(
+                Operation(
+                  BinaryOperation(
+                    VariableExpr(Identifier),
+                    ArithOp,
+                    VariableExpr(Identifier),
+                    Index(NewIndex(Expression(LiteralValue(NumericLit))))
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)
+
 # Dynamic object key
 
 value = {

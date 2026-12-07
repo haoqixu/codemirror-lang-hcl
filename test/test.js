@@ -28,7 +28,7 @@ for (let file of fs.readdirSync(caseDir)) {
 }
 
 describe("highlight", () => {
-  it("highlights a call and its argument in an object value (#4) [xfail]", () => {
+  it("highlights a call and its argument in an object value (#4)", () => {
     let code = 'tags = { Name = format("%s-x", var.name) }'
     let highlighter = tagHighlighter([
       {tag: tags.function(tags.variableName), class: "function"},
@@ -40,14 +40,8 @@ describe("highlight", () => {
       styles.set(code.slice(from, to), classes)
     })
 
-    let check = () => assert.deepEqual(
-      [styles.get("format"), styles.get("var")],
-      ["function", "variable"],
-    )
-    assert.throws(check, {
-      code: "ERR_ASSERTION",
-      actual: ["variable", "property-definition"],
-    }, "Expected the known highlighting bug; run check directly when fixed")
+    assert.equal(styles.get("format"), "function")
+    assert.equal(styles.get("var"), "variable")
   })
 
   it("highlights static object keys as property definitions", () => {

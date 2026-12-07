@@ -14,7 +14,7 @@ BlockLabel { Identifier | StringLit }
 Object { "{" _object_elems? "}" }
 _object_elems { ObjectElem (","? ObjectElem)* ","? }
 ObjectElem { ObjectKey ("=" | ":") Expression }
-ObjectKey { !objectElem Expression }
+ObjectKey { Expression }
 
 @precedence {
     unaryOperation @left
@@ -29,9 +29,6 @@ ObjectKey { !objectElem Expression }
     attrSplat @right
     fullSplat @right
 
-    variableExpr @right
-    objectElem
-    expression @right
     conditional @left
     functionArguments @right
 
@@ -40,9 +37,8 @@ ObjectKey { !objectElem Expression }
     stringLit, quotedTemplate
 }
 
-Expression {
-    !expression (_expr_term | Conditional)
-}
+// Without a comma, "[" can start an index or the next object key.
+Expression { _expr_term ~objectIndex | Conditional }
 
 _expr_term {
     LiteralValue |
@@ -52,7 +48,7 @@ _expr_term {
     FunctionCall |
     ForExpr |
     Operation |
-    _expr_term Index |
+    _expr_term ~objectIndex Index |
     _expr_term GetAttr |
     _expr_term Splat |
     "(" Expression ")"
@@ -163,11 +159,12 @@ CollectionValue { Tuple | Object }
 Tuple { "[" _tuple_elems? "]" }
 _tuple_elems { Expression ("," Expression)* ","? }
 
-VariableExpr { !variableExpr Identifier}
+// Likewise, "(" can start call arguments or a parenthesized object key.
+VariableExpr { Identifier ~objectCall }
 
 FunctionCall { FunctionNamespace* FunctionName "(" FunctionArguments? ")" }
 FunctionNamespace { Identifier NamespaceSeparator }
-FunctionName { Identifier }
+FunctionName { Identifier ~objectCall }
 NamespaceSeparator { "::" }
 FunctionArguments { !functionArguments Expression ("," Expression)* ("," | Ellipsis)? }
 

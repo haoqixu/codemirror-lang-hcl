@@ -29,7 +29,7 @@ ConfigFile(
   )
 )
 
-# Function call as an object value (#4) [xfail at 29]
+# Function call as an object value (#4)
 
 tags = { Name = format("%s-x", var.name) }
 
@@ -64,7 +64,7 @@ ConfigFile(
   )
 )
 
-# Index expression as an object value (#4) [xfail at 23]
+# Index expression as an object value (#4)
 
 a = { id = var.list[0] }
 
@@ -114,6 +114,49 @@ ConfigFile(
               ObjectKey(Expression(Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier)))),
               AssignOp,
               Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier))
+            )
+          )
+        )
+      )
+    )
+  )
+)
+
+# Dynamic object keys after values without a comma
+
+value = {
+  call = f
+  (var.key) = var.value
+  index = var.list
+  ["key"][0] = 3
+}
+
+==>
+
+ConfigFile(
+  Body(
+    Attribute(
+      Identifier,
+      AssignOp,
+      Expression(
+        CollectionValue(
+          Object(
+            ObjectElem(ObjectKey(Expression(VariableExpr(Identifier))),AssignOp,Expression(VariableExpr(Identifier))),
+            ObjectElem(
+              ObjectKey(Expression(Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier)))),
+              AssignOp,
+              Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier))
+            ),
+            ObjectElem(ObjectKey(Expression(VariableExpr(Identifier))),AssignOp,Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier))),
+            ObjectElem(
+              ObjectKey(
+                Expression(
+                  CollectionValue(Tuple(Expression(LiteralValue(StringLit(QuotedTemplateStart,TemplateLiteral,QuotedTemplateEnd))))),
+                  Index(NewIndex(Expression(LiteralValue(NumericLit))))
+                )
+              ),
+              AssignOp,
+              Expression(LiteralValue(NumericLit))
             )
           )
         )

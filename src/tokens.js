@@ -10,6 +10,7 @@ import {
   HeredocIdentifier,
   Identifier,
   ForKeyword,
+  ForIntro,
   objectNewline,
   ignoredNewline,
   ObjectOpen,
@@ -113,15 +114,21 @@ class Context {
 
 const topCtx = new Context(null, 0, "");
 
+// Object comprehensions ignore newlines, unlike object constructors.
+function enterObjectComprehension(context) {
+  return context.type === ContextType.OBJECT
+    ? new Context(context.parent, ContextType.FOR_OBJECT, "")
+    : context;
+}
+
 export const trackContext = new ContextTracker({
   start: topCtx,
   shift(context, term, stack, input) {
     if (term === ObjectOpen) {
       return new Context(context, ContextType.OBJECT, "");
     }
-    // Object comprehensions ignore newlines, unlike object constructors.
-    if (term === ForKeyword && context.type === ContextType.OBJECT) {
-      return new Context(context.parent, ContextType.FOR_OBJECT, "");
+    if (term === ForKeyword) {
+      return enterObjectComprehension(context);
     }
     if (
       term === CloseBrace &&
@@ -180,6 +187,10 @@ export const trackContext = new ContextTracker({
     }
 
     return context;
+  },
+  reuse(context, node) {
+    // Reusing ForIntro bypasses the shift of its ForKeyword token.
+    return node.type.id === ForIntro ? enterObjectComprehension(context) : context;
   },
   hash(context) {
     return context.hash;

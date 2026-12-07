@@ -1,4 +1,5 @@
 import {hclLanguage} from "../dist/index.js"
+import {TreeFragment} from "@lezer/common"
 import {fileTests} from "@lezer/generator/dist/test"
 import {classHighlighter, highlightTree, tagHighlighter, tags} from "@lezer/highlight"
 import assert from "node:assert/strict"
@@ -26,6 +27,38 @@ for (let file of fs.readdirSync(caseDir)) {
     }
   })
 }
+
+describe("incremental parsing", () => {
+  it("preserves the newline context of a reused object comprehension intro", () => {
+    // Make ForIntro large enough for Lezer to store it as a reusable tree.
+    const items = Array.from({length: 450}, (_, index) => index).join(", ")
+    const prefix = `x = {\n  for k in [${items}] :\n  k => [${items}, `
+    const original = `${prefix}1]\n}`
+    const edited = `${prefix}2]\n}`
+    const {parser} = hclLanguage
+    const initial = parser.parse(original)
+    const start = prefix.length
+    const fragments = TreeFragment.applyChanges(TreeFragment.addTree(initial), [
+      {fromA: start, toA: start + 1, fromB: start, toB: start + 1},
+    ])
+    const incremental = parser.parse(edited, fragments)
+    const full = parser.parse(edited)
+
+    const forIntro = tree => {
+      const expr = tree.topNode.getChild("Body")?.getChild("Attribute")?.getChild("Expression")
+      return expr?.getChild("ForExpr")?.getChild("ForObjectExpr")?.getChild("ForIntro")?.tree
+    }
+    const originalIntro = forIntro(initial)
+    assert.ok(originalIntro, "expected a reusable ForIntro tree")
+    assert.equal(forIntro(incremental), originalIntro, "expected ForIntro to be reused")
+    incremental.iterate({
+      enter(node) {
+        assert.ok(!node.type.isError, `Unexpected parse error at ${node.from}`)
+      },
+    })
+    assert.equal(incremental.toString(), full.toString())
+  })
+})
 
 describe("disjoint parse ranges", () => {
   for (const [code, expected] of [

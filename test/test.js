@@ -1,6 +1,6 @@
 import {hclLanguage} from "../dist/index.js"
 import {fileTests} from "@lezer/generator/dist/test"
-import {classHighlighter, highlightTree} from "@lezer/highlight"
+import {classHighlighter, highlightTree, tagHighlighter, tags} from "@lezer/highlight"
 import assert from "node:assert/strict"
 
 import * as fs from "fs"
@@ -13,12 +13,43 @@ for (let file of fs.readdirSync(caseDir)) {
 
   let name = /^[^\.]*/.exec(file)[0]
   describe(name, () => {
-    for (let {name, run} of fileTests(fs.readFileSync(path.join(caseDir, file), "utf8"), file))
-      it(name, () => run(hclLanguage.parser))
+    for (let {name, run} of fileTests(fs.readFileSync(path.join(caseDir, file), "utf8"), file)) {
+      let xfail = / \[xfail at (\d+)\]$/.exec(name)
+      it(name, () => {
+        let check = () => run(hclLanguage.parser)
+        if (!xfail) return check()
+        assert.throws(check, {
+          name: "SyntaxError",
+          message: `No parse at ${xfail[1]}`,
+        }, "Expected the known parse error; remove the xfail marker when fixed")
+      })
+    }
   })
 }
 
 describe("highlight", () => {
+  it("highlights a call and its argument in an object value (#4) [xfail]", () => {
+    let code = 'tags = { Name = format("%s-x", var.name) }'
+    let highlighter = tagHighlighter([
+      {tag: tags.function(tags.variableName), class: "function"},
+      {tag: tags.variableName, class: "variable"},
+      {tag: tags.definition(tags.propertyName), class: "property-definition"},
+    ])
+    let styles = new Map()
+    highlightTree(hclLanguage.parser.parse(code), highlighter, (from, to, classes) => {
+      styles.set(code.slice(from, to), classes)
+    })
+
+    let check = () => assert.deepEqual(
+      [styles.get("format"), styles.get("var")],
+      ["function", "variable"],
+    )
+    assert.throws(check, {
+      code: "ERR_ASSERTION",
+      actual: ["variable", "property-definition"],
+    }, "Expected the known highlighting bug; run check directly when fixed")
+  })
+
   it("highlights static object keys as property definitions", () => {
     let code = `value = {
   name = 1

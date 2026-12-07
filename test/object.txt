@@ -29,6 +29,71 @@ ConfigFile(
   )
 )
 
+# Function call as an object value (#4) [xfail at 29]
+
+tags = { Name = format("%s-x", var.name) }
+
+==>
+
+ConfigFile(
+  Body(
+    Attribute(
+      Identifier,
+      AssignOp,
+      Expression(
+        CollectionValue(
+          Object(
+            ObjectElem(
+              ObjectKey(Expression(VariableExpr(Identifier))),
+              AssignOp,
+              Expression(
+                FunctionCall(
+                  FunctionName(Identifier),
+                  FunctionArguments(
+                    Expression(LiteralValue(StringLit(QuotedTemplateStart,TemplateLiteral,QuotedTemplateEnd))),
+                    Comma,
+                    Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier))
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)
+
+# Index expression as an object value (#4) [xfail at 23]
+
+a = { id = var.list[0] }
+
+==>
+
+ConfigFile(
+  Body(
+    Attribute(
+      Identifier,
+      AssignOp,
+      Expression(
+        CollectionValue(
+          Object(
+            ObjectElem(
+              ObjectKey(Expression(VariableExpr(Identifier))),
+              AssignOp,
+              Expression(
+                VariableExpr(Identifier),
+                GetAttr(DerefOp,Identifier),
+                Index(NewIndex(Expression(LiteralValue(NumericLit))))
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)
+
 # Dynamic object key
 
 value = {

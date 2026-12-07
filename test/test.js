@@ -49,6 +49,7 @@ describe("highlight", () => {
   name = 1
   "display-name" = 2
   (var.dynamic) = 3
+  "" = 4
 }`
     let spans = []
     highlightTree(hclLanguage.parser.parse(code), classHighlighter, (from, to, classes) => {
@@ -58,6 +59,7 @@ describe("highlight", () => {
 
     assert.equal(styleFor("name"), "tok-propertyName tok-definition")
     assert.equal(styleFor('"display-name"'), "tok-propertyName tok-definition")
+    assert.equal(styleFor('""'), "tok-propertyName tok-definition")
     assert.equal(styleFor("(var.dynamic)"), undefined)
     assert.equal(styleFor("var"), "tok-variableName")
     assert.equal(styleFor("dynamic"), "tok-propertyName")

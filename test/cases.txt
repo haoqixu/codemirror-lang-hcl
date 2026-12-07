@@ -218,7 +218,7 @@ ConfigFile(
                                     TemplateLiteral
                                     QuotedTemplateEnd))))))))
 
-# Empty quoted block label (#4) [xfail at 12]
+# Empty quoted block label (#4)
 
 module "" {}
 

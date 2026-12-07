@@ -10,6 +10,7 @@ import {
   HeredocIdentifier,
   Identifier,
   ForKeyword,
+  objectNewline,
 } from "./syntax.grammar.terms";
 
 // Lezer exposes UTF-16 code units, but identifier classes use code points.
@@ -45,6 +46,19 @@ export const scanIdentifier = new ExternalTokenizer(
       input.read(start, input.pos) === "for" &&
       stack.canShift(ForKeyword);
     input.acceptToken(isFor ? ForKeyword : Identifier);
+  },
+  { contextual: true }
+);
+
+// Only emit a separator at an object member boundary. In nested expressions
+// (such as function arguments or an index) the newline is still whitespace.
+export const scanObjectNewline = new ExternalTokenizer(
+  (input, stack) => {
+    const length = input.next === 10 ? 1 : input.next === 13 && input.peek(1) === 10 ? 2 : 0;
+    if (length && stack.canShift(objectNewline)) {
+      input.advance(length);
+      input.acceptToken(objectNewline);
+    }
   },
   { contextual: true }
 );

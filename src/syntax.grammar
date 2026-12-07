@@ -12,7 +12,8 @@ BlockType { Identifier }
 BlockLabel { Identifier | StringLit }
 
 Object { "{" _object_elems? "}" }
-_object_elems { ObjectElem (","? ObjectElem)* ","? }
+_object_elems { ObjectElem (objectSeparator ObjectElem)* objectSeparator? }
+objectSeparator { "," | objectNewline }
 ObjectElem { ObjectKey ("=" | ":") Expression }
 ObjectKey { Expression }
 
@@ -37,8 +38,7 @@ ObjectKey { Expression }
     stringLit, quotedTemplate
 }
 
-// Without a comma, "[" can start an index or the next object key.
-Expression { _expr_term ~objectIndex | Conditional }
+Expression { _expr_term | Conditional }
 
 _expr_term {
     LiteralValue |
@@ -48,7 +48,7 @@ _expr_term {
     FunctionCall |
     ForExpr |
     Operation |
-    _expr_term ~objectIndex Index |
+    _expr_term Index |
     _expr_term GetAttr |
     _expr_term Splat |
     "(" Expression ")"
@@ -65,6 +65,7 @@ LiteralValue { NumericLit | BoolLit | NullLit | StringLit }
 @external tokens scanHeredocIdentifier from "./tokens.js" { HeredocIdentifier }
 @external tokens scanTemplateLiteralChunk from "./tokens.js" { templateLiteralChunk }
 @external tokens scanIdentifier from "./tokens.js" { Identifier, ForKeyword[@name=for] }
+@external tokens scanObjectNewline from "./tokens.js" { objectNewline }
 
 @context trackTemplate from "./tokens.js"
 
@@ -160,12 +161,11 @@ CollectionValue { Tuple | Object }
 Tuple { "[" _tuple_elems? "]" }
 _tuple_elems { Expression ("," Expression)* ","? }
 
-// Likewise, "(" can start call arguments or a parenthesized object key.
-VariableExpr { Identifier ~objectCall }
+VariableExpr { Identifier }
 
 FunctionCall { FunctionNamespace* FunctionName "(" FunctionArguments? ")" }
 FunctionNamespace { Identifier NamespaceSeparator }
-FunctionName { Identifier ~objectCall }
+FunctionName { Identifier }
 NamespaceSeparator { "::" }
 FunctionArguments { !functionArguments Expression ("," Expression)* ("," | Ellipsis)? }
 
@@ -226,7 +226,8 @@ NullLit[@dynamicPrecedence=1] { @extend[@name=null]<Identifier, "null"> }
 kw<word> { @extend[@name={word}]<Identifier, word>}
 
 @tokens {
-    space { @whitespace+ }
+    // Do not skip over a newline as part of a larger whitespace token.
+    space { $[ \t]+ | @whitespace }
 
     "(" ")" "[" "]" "{" "}"
     "="[@name=AssignOp]

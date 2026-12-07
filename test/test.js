@@ -27,6 +27,30 @@ for (let file of fs.readdirSync(caseDir)) {
   })
 }
 
+describe("object member boundaries", () => {
+  const longKey = `(${Array(50).fill("x").join(" + ")})`
+  for (const [name, members] of [
+    ["a call followed by an indexed key", ['title = upper("foo")', '["next"][0] = 42']],
+    ["a variable followed by a long parenthesized key", ["a = fallback", `${longKey} = 42`]],
+    ["multiline calls and indexes", ['a = upper(\n    "foo"\n  )[\n    0\n  ]', "b = 1"]],
+  ]) {
+    it(`preserves the member ranges for ${name}`, () => {
+      for (const newline of ["\n", "\r\n"]) {
+        const expected = members.map(member => member.replaceAll("\n", newline))
+        const code = ["x = {", ...expected.map(member => `  ${member}  `), "}"].join(newline)
+        const ranges = []
+        hclLanguage.parser.parse(code).iterate({
+          enter(node) {
+            assert.ok(!node.type.isError, `Unexpected parse error at ${node.from}`)
+            if (node.name === "ObjectElem") ranges.push(code.slice(node.from, node.to))
+          },
+        })
+        assert.deepEqual(ranges, expected)
+      }
+    })
+  }
+})
+
 describe("highlight", () => {
   it("highlights a call and its argument in an object value (#4)", () => {
     let code = 'tags = { Name = format("%s-x", var.name) }'

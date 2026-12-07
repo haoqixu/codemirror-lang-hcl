@@ -8,23 +8,43 @@ import {
   TemplateDirectiveStart,
   TemplateDirectiveEnd,
   HeredocIdentifier,
+  Identifier,
   ForKeyword,
 } from "./syntax.grammar.terms";
 
-// A bare "for" at the start of a collection takes priority over an
-// identifier. Elsewhere it can be a name, except in a template directive.
-export const scanForKeyword = new ExternalTokenizer(
-  (input, stack) => {
-    if (
-      input.next === 102 && // f
-      input.peek(1) === 111 && // o
-      input.peek(2) === 114 && // r
-      !/[a-zA-Z_0-9-]/.test(String.fromCharCode(input.peek(3))) &&
-      stack.canShift(ForKeyword)
-    ) {
-      input.advance(3);
-      input.acceptToken(ForKeyword);
+// Lezer exposes UTF-16 code units, but identifier classes use code points.
+function identifierChar(input) {
+  const first = input.next;
+  if (first === -1) return "";
+  if (first >= 0xd800 && first <= 0xdbff) {
+    const second = input.peek(1);
+    if (second >= 0xdc00 && second <= 0xdfff) {
+      return String.fromCharCode(first, second);
     }
+  }
+  return String.fromCharCode(first);
+}
+
+export const scanIdentifier = new ExternalTokenizer(
+  (input, stack) => {
+    let char = identifierChar(input);
+    if (!/[_\p{ID_Start}]/u.test(char)) return;
+
+    const start = input.pos;
+    const startsWithF = char === "f";
+    do {
+      input.advance(char.length);
+      char = identifierChar(input);
+    } while (/[\p{ID_Continue}-]/u.test(char));
+
+    // Only the entire identifier "for" is a keyword at a collection opener
+    // or the start of a template directive.
+    const isFor =
+      startsWithF &&
+      input.pos - start === 3 &&
+      input.read(start, input.pos) === "for" &&
+      stack.canShift(ForKeyword);
+    input.acceptToken(isFor ? ForKeyword : Identifier);
   },
   { contextual: true }
 );

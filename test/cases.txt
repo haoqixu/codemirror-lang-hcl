@@ -55,13 +55,27 @@ ConfigFile(Body(
   Attribute(Identifier,AssignOp,Expression(VariableExpr(Identifier)))
 ))
 
-# Non-ASCII identifier (#4) [xfail at 0]
+# Non-ASCII identifier (#4)
 
 é = 1
 
 ==>
 
 ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(LiteralValue(NumericLit)))))
+
+# Unicode identifier starts and continuation characters
+
+数量١ = var.𐐀-2
+á = 1
+_変数 = 2
+
+==>
+
+ConfigFile(Body(
+  Attribute(Identifier,AssignOp,Expression(VariableExpr(Identifier),GetAttr(DerefOp,Identifier))),
+  Attribute(Identifier,AssignOp,Expression(LiteralValue(NumericLit))),
+  Attribute(Identifier,AssignOp,Expression(LiteralValue(NumericLit)))
+))
 
 # Literal null
 

@@ -34,6 +34,18 @@ ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(CollectionValue(Tuple(
   Expression(VariableExpr(Identifier))
 ))))))
 
+# A Unicode identifier starting with for is not a keyword
+
+value = [foré, for𐐀, foŕ]
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(CollectionValue(Tuple(
+  Expression(VariableExpr(Identifier)),Comma,
+  Expression(VariableExpr(Identifier)),Comma,
+  Expression(VariableExpr(Identifier))
+))))))
+
 # for expr
 
 for1 = { for i, v in ["a", "a", "b"] : v => i... }

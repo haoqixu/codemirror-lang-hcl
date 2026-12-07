@@ -64,7 +64,7 @@ LiteralValue { NumericLit | BoolLit | NullLit | StringLit }
 @external tokens scanTemplateDirectiveEnd from "./tokens.js" { TemplateDirectiveEnd }
 @external tokens scanHeredocIdentifier from "./tokens.js" { HeredocIdentifier }
 @external tokens scanTemplateLiteralChunk from "./tokens.js" { templateLiteralChunk }
-@external tokens scanForKeyword from "./tokens.js" { ForKeyword[@name=for] }
+@external tokens scanIdentifier from "./tokens.js" { Identifier, ForKeyword[@name=for] }
 
 @context trackTemplate from "./tokens.js"
 
@@ -240,15 +240,13 @@ kw<word> { @extend[@name={word}]<Identifier, word>}
         "0x" (@digit | $[a-fA-F])+
     }
 
-    Identifier { $[a-zA-Z_] $[a-zA-Z_\-0-9]* }
-
     Ellipsis { "..." }
     LegacyIndex { "." @digit+ }
 
     StripMarker { "~" }
 
     @precedence {
-        NumericLit, LegacyIndex, ".", Identifier,
+        NumericLit, LegacyIndex, ".",
 
         LineComment, "/"
     }

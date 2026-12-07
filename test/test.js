@@ -56,11 +56,24 @@ describe("object member boundaries", () => {
     assert.throws(() => parser.parse("x = { a = 1 b = 2 }"), SyntaxError)
   })
 
+  for (const [position, code] of [
+    ["before the value", "x = { key =\n  1 }"],
+    ["after the key", "x = { key\n  = 1 }"],
+    ["after a binary operator", "x = { key = 1 +\n  2 }"],
+    ["before a value in a nested object", "x = { key = ({ nested =\n  1 }) }"],
+  ]) {
+    it(`rejects a newline ${position}`, () => {
+      const parser = hclLanguage.parser.configure({strict: true})
+      assert.throws(() => parser.parse(code), SyntaxError)
+    })
+  }
+
   const longKey = `(${Array(50).fill("x").join(" + ")})`
   for (const [name, members] of [
     ["a call followed by an indexed key", ['title = upper("foo")', '["next"][0] = 42']],
     ["a variable followed by a long parenthesized key", ["a = fallback", `${longKey} = 42`]],
     ["multiline calls and indexes", ['a = upper(\n    "foo"\n  )[\n    0\n  ]', "b = 1"]],
+    ["a multiline parenthesized expression", ["key = (\n    1 +\n    2\n  )", "next = 3"]],
   ]) {
     it(`preserves the member ranges for ${name}`, () => {
       for (const newline of ["\n", "\r\n"]) {

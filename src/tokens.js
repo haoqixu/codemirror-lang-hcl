@@ -11,6 +11,13 @@ import {
   Identifier,
   ForKeyword,
   objectNewline,
+  ignoredNewline,
+  ObjectOpen,
+  CloseBrace,
+  OpenParen,
+  CloseParen,
+  OpenBracket,
+  CloseBracket,
 } from "./syntax.grammar.terms";
 
 // Lezer exposes UTF-16 code units, but identifier classes use code points.
@@ -53,14 +60,17 @@ export const scanIdentifier = new ExternalTokenizer(
   { contextual: true }
 );
 
-// Only emit a separator at an object member boundary. In nested expressions
-// (such as function arguments or an index) the newline is still whitespace.
-export const scanObjectNewline = new ExternalTokenizer(
+// At the top level of an object constructor, a newline is a token, not
+// whitespace, even where the grammar doesn't allow a member separator.
+export const scanNewline = new ExternalTokenizer(
   (input, stack) => {
-    const length = input.next === 10 ? 1 : input.next === 13 && input.peek(1) === 10 ? 2 : 0;
-    if (length && stack.canShift(objectNewline)) {
+    const length =
+      input.next === 10 ? 1 : input.next === 13 && input.peek(1) === 10 ? 2 : 0;
+    if (length) {
       input.advance(length);
-      input.acceptToken(objectNewline);
+      input.acceptToken(
+        stack.context.type === ContextType.OBJECT ? objectNewline : ignoredNewline
+      );
     }
   },
   { contextual: true }
@@ -69,8 +79,11 @@ export const scanObjectNewline = new ExternalTokenizer(
 const ContextType = {
   QUOTED_TEMPLATE: 1,
   TEMPLATE_INTERPOLATION: 2,
-  TEMPLATE_DIRECTIVE: 4,
-  HEREDOC_TEMPLATE: 8,
+  TEMPLATE_DIRECTIVE: 3,
+  HEREDOC_TEMPLATE: 4,
+  OBJECT: 5,
+  FOR_OBJECT: 6,
+  EXPRESSION_GROUP: 7,
 };
 
 const hashStr = function (str) {
@@ -98,11 +111,40 @@ class Context {
   }
 }
 
-const topCtx = new Context(null, "", "");
+const topCtx = new Context(null, 0, "");
 
-export const trackTemplate = new ContextTracker({
+export const trackContext = new ContextTracker({
   start: topCtx,
   shift(context, term, stack, input) {
+    if (term === ObjectOpen) {
+      return new Context(context, ContextType.OBJECT, "");
+    }
+    // Object comprehensions ignore newlines, unlike object constructors.
+    if (term === ForKeyword && context.type === ContextType.OBJECT) {
+      return new Context(context.parent, ContextType.FOR_OBJECT, "");
+    }
+    if (
+      term === CloseBrace &&
+      (context.type === ContextType.OBJECT || context.type === ContextType.FOR_OBJECT)
+    ) {
+      return context.parent;
+    }
+
+    // Parentheses and brackets suspend the enclosing object's newline rules.
+    if (
+      (term === OpenParen || term === OpenBracket) &&
+      (context.type === ContextType.OBJECT ||
+        context.type === ContextType.EXPRESSION_GROUP)
+    ) {
+      return new Context(context, ContextType.EXPRESSION_GROUP, "");
+    }
+    if (
+      (term === CloseParen || term === CloseBracket) &&
+      context.type === ContextType.EXPRESSION_GROUP
+    ) {
+      return context.parent;
+    }
+
     if (term === QuotedTemplateStart) {
       return new Context(context, ContextType.QUOTED_TEMPLATE, "");
     }

@@ -46,6 +46,22 @@ ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(CollectionValue(Tuple(
   Expression(VariableExpr(Identifier))
 ))))))
 
+# Multiline object comprehension
+
+value = {
+  for key in
+  keys : key => key
+}
+
+==>
+
+ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(ForExpr(ForObjectExpr(
+  ForIntro(for,Identifier,in,Expression(VariableExpr(Identifier)),Colon),
+  Expression(VariableExpr(Identifier)),
+  Arrow,
+  Expression(VariableExpr(Identifier))
+))))))
+
 # for expr
 
 for1 = { for i, v in ["a", "a", "b"] : v => i... }

@@ -256,7 +256,7 @@ ConfigFile(Body(
   ))
 ))
 
-# Spaces inside a full splat marker [xfail at 8]
+# Spaces inside a full splat marker
 
 a = xs[ * ].id
 

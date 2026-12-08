@@ -218,7 +218,7 @@ AttrSplat { ".*" (!attrSplatStep (GetAttr | LegacySplatIndex))* }
 LegacySplatIndex[@name=Index] { LegacyIndex }
 // Full splats take the rest of the traversal, including any nested splats.
 FullSplat {
-    "[*]"
+    FullSplatMarker
     (!fullSplatStep (GetAttr | Index | AttrSplat))*
     (!fullSplatStep FullSplat)?
 }
@@ -244,7 +244,7 @@ kw<word> { @extend[@name={word}]<Identifier, word>}
     ","[@name=Comma]
     "."[@name=DerefOp]
     ".*"[@name=SplatOp]
-    "[*]"[@name=SplatOp]
+    FullSplatMarker[@name=SplatOp] { "[" space? "*" space? "]" }
 
     NumericLit {
         @digit+ ("." @digit+ ($[eE]$[+-]? @digit+)?)? |
@@ -257,6 +257,7 @@ kw<word> { @extend[@name={word}]<Identifier, word>}
     StripMarker { "~" }
 
     @precedence {
+        FullSplatMarker, "[",
         NumericLit, LegacyIndex, ".",
 
         LineComment, "/"

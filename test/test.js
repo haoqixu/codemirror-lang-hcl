@@ -173,7 +173,15 @@ describe("highlight", () => {
   })
 
   it("highlights splat markers without styling the surrounding whitespace", () => {
-    for (const marker of ["[*]", ".*"]) {
+    for (const [marker, markerSpans] of [
+      ["[*]", [["[*]", "tok-operator"]]],
+      [".*", [[".*", "tok-operator"]]],
+      [". /* inside */ *", [
+        [". ", "tok-operator"],
+        ["/* inside */", "tok-comment"],
+        [" *", "tok-operator"],
+      ]],
+    ]) {
       const code = `a = xs${marker} /* comment */ .id [0]`
       const start = code.indexOf(marker)
       const spans = []
@@ -181,7 +189,7 @@ describe("highlight", () => {
         if (from >= start) spans.push([code.slice(from, to), classes])
       })
       assert.deepEqual(spans, [
-        [marker, "tok-operator"],
+        ...markerSpans,
         ["/* comment */", "tok-comment"],
         [".", "tok-operator"],
         ["id", "tok-propertyName"],

@@ -210,11 +210,14 @@ ForCond { kw<"if"> Expression }
 Index { NewIndex | LegacyIndex }
 NewIndex { "[" Expression "]" }
 
-GetAttr { "." Identifier}
+GetAttr { DerefOp Identifier }
+DerefOp { "." }
 
 Splat { AttrSplat | FullSplat }
 // A bracket index ends an attribute splat, but dotted legacy indexes do not.
-AttrSplat { ".*" (!attrSplatStep (GetAttr | LegacySplatIndex))* }
+AttrSplat { AttrSplatMarker (!attrSplatStep (GetAttr | LegacySplatIndex))* }
+// Use separate tokens so the normal skip rule can preserve intervening comments.
+AttrSplatMarker[@name=SplatOp] { "." "*" }
 LegacySplatIndex[@name=Index] { LegacyIndex }
 // Full splats take the rest of the traversal, including any nested splats.
 FullSplat {
@@ -242,8 +245,6 @@ kw<word> { @extend[@name={word}]<Identifier, word>}
     "=>"[@name=Arrow]
     ":"[@name=Colon]
     ","[@name=Comma]
-    "."[@name=DerefOp]
-    ".*"[@name=SplatOp]
     FullSplatMarker[@name=SplatOp] { "[" space? "*" space? "]" }
 
     NumericLit {

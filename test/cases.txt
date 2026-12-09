@@ -266,7 +266,7 @@ ConfigFile(Body(Attribute(Identifier,AssignOp,Expression(
   VariableExpr(Identifier),Splat(FullSplat(SplatOp,GetAttr(DerefOp,Identifier)))
 ))))
 
-# Block comment inside an attribute splat marker [xfail at 14]
+# Block comment inside an attribute splat marker
 
 a = xs. /*c*/ *.id
 
